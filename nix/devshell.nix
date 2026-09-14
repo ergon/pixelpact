@@ -20,7 +20,8 @@ in {
     programs.prettier.enable = true;
     programs.zizmor.enable = true;
     programs.prettier.package = pkgs.prettier;
-    settings.global.excludes = ["*-lock.json"];
+    # Acceptance goldens are generated output; prettier must not rewrite them.
+    settings.global.excludes = ["*-lock.json" "server/acceptance/cases/*/golden/*"];
   };
 
   scripts =

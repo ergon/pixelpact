@@ -48,3 +48,15 @@ Then build and load the image:
 docker load < "$(nix build --no-link --print-out-paths .#packages.aarch64-linux.image-archive)"
 docker compose -f server/docker-compose.yml up --pull never
 ```
+
+## Tests
+
+```bash
+cd server
+npm test               # unit and integration tests against src/
+npm run test:acceptance # black-box tests against the docker image
+```
+
+The acceptance suite builds the image and drives it over HTTP against a set of
+golden samples. It needs docker, and it is what gates the published image in CI.
+See [server/acceptance/README.md](../server/acceptance/README.md).
