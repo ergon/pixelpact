@@ -83,6 +83,35 @@ describe("compare", () => {
     expect(result.actual).toStrictEqual(actual);
   });
 
+  it("ignores the color of fully transparent pixels", async () => {
+    const expected = png(1, 1, () => [0, 0, 0, 0]);
+    const actual = png(1, 1, () => [255, 255, 255, 0]);
+
+    const result = await compare(expected, actual);
+
+    expect(result.numDiffPixels).toBe(0);
+  });
+
+  it("sees a transparent pixel as different from an opaque one", async () => {
+    const expected = png(1, 1, () => [255, 255, 255, 0]);
+    const actual = png(1, 1, () => WHITE);
+
+    const result = await compare(expected, actual);
+
+    expect(result.numDiffPixels).toBe(1);
+  });
+
+  it("rejects input that is not a PNG", async () => {
+    const notAnImage = Buffer.from("<html>nope</html>");
+
+    await expect(
+      compare(
+        notAnImage,
+        png(1, 1, () => WHITE),
+      ),
+    ).rejects.toThrow();
+  });
+
   describe("images of different size", () => {
     it("pads both images to the largest width and height", async () => {
       const expected = emptyPNG(1920, 1024);
