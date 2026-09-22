@@ -3,20 +3,30 @@ import { compare } from "./compare.js";
 import { PNG } from "pngjs";
 
 describe("compare", () => {
-  it("returns the number of pixels that differ", async () => {
+  it("renders a diff image that stays byte-for-byte stable", async () => {
     const expected = await fs.readFile("testdata/simple-expected.png");
     const actual = await fs.readFile("testdata/simple-actual.png");
     const expectedDiff = await fs.readFile("testdata/simple-diff.png");
 
     const result = await compare(expected, actual);
 
+    // Characterization test: the number and the golden file only ever change
+    // when pixelmatch or pngjs does. Behaviour lives in the tests below.
     expect(result.numDiffPixels).toBe(64264);
-    expect(result.expected).toStrictEqual(expected);
-    expect(result.actual).toStrictEqual(actual);
     expect(result.diff).toStrictEqual(expectedDiff);
   });
 
-  it("enlarges images to be able to create diffs", async () => {
+  it("hands the input images back untouched, never re-encoded", async () => {
+    const expected = await fs.readFile("testdata/simple-expected.png");
+    const actual = await fs.readFile("testdata/simple-actual.png");
+
+    const result = await compare(expected, actual);
+
+    expect(result.expected).toStrictEqual(expected);
+    expect(result.actual).toStrictEqual(actual);
+  });
+
+  it("pads both images to the largest width and height", async () => {
     const expected = emptyPNG(1920, 1024);
     const actual = emptyPNG(2000, 800);
 
