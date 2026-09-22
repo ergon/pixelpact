@@ -83,15 +83,38 @@ describe("compare", () => {
     expect(result.actual).toStrictEqual(actual);
   });
 
-  it("pads both images to the largest width and height", async () => {
-    const expected = emptyPNG(1920, 1024);
-    const actual = emptyPNG(2000, 800);
+  describe("images of different size", () => {
+    it("pads both images to the largest width and height", async () => {
+      const expected = emptyPNG(1920, 1024);
+      const actual = emptyPNG(2000, 800);
 
-    const result = await compare(expected, actual);
+      const result = await compare(expected, actual);
 
-    const diff = PNG.sync.read(result.diff);
-    expect(diff.width).toStrictEqual(2000);
-    expect(diff.height).toStrictEqual(1024);
+      const diff = PNG.sync.read(result.diff);
+      expect(diff.width).toStrictEqual(2000);
+      expect(diff.height).toStrictEqual(1024);
+    });
+
+    it("reports everything the smaller image does not cover as a difference", async () => {
+      const expected = png(2, 2, () => WHITE);
+      const actual = png(4, 2, () => WHITE);
+
+      const result = await compare(expected, actual);
+
+      // The two columns only `actual` has: white on one side, padding on the other.
+      expect(result.numDiffPixels).toBe(4);
+    });
+
+    it("grows the diff only - expected and actual keep their own size", async () => {
+      const expected = png(2, 2, () => WHITE);
+      const actual = png(4, 2, () => WHITE);
+
+      const result = await compare(expected, actual);
+
+      expect(result.expected).toBe(expected);
+      expect(result.actual).toBe(actual);
+      expect(sizeOf(result.diff)).toStrictEqual({ width: 4, height: 2 });
+    });
   });
 });
 
@@ -115,6 +138,11 @@ function pixelAt(buffer, x, y) {
   const png = PNG.sync.read(buffer);
   const offset = (y * png.width + x) * 4;
   return [...png.data.subarray(offset, offset + 4)];
+}
+
+function sizeOf(buffer) {
+  const { width, height } = PNG.sync.read(buffer);
+  return { width, height };
 }
 
 function countColors(buffer) {
