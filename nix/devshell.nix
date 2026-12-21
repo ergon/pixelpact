@@ -18,7 +18,6 @@ in {
     pre-commit-hook = true;
     programs.alejandra.enable = true;
     programs.prettier.enable = true;
-    programs.actionlint.enable = true;
     programs.zizmor.enable = true;
     programs.prettier.package = pkgs.prettier;
     settings.global.excludes = ["*-lock.json"];
