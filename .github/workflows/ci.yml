@@ -9,6 +9,8 @@ on:
     tags:
       - v*
 
+permissions: {}
+
 # Only the latest push per branch is interesting. Never cancel a publish run.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -29,10 +31,14 @@ jobs:
       matrix:
         runner: [ubuntu-24.04, ubuntu-24.04-arm]
     runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Install Nix
         uses: nixbuild/nix-quick-install-action@e0ea8f6061c766e5c1d927cea8be769a1c5108a9 # v36
@@ -87,11 +93,13 @@ jobs:
     timeout-minutes: 45
     permissions:
       contents: read
-      packages: write
+      packages: write # Push the staging image of this platform.
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Install Nix
         uses: nixbuild/nix-quick-install-action@e0ea8f6061c766e5c1d927cea8be769a1c5108a9 # v36
@@ -113,12 +121,14 @@ jobs:
 
       - name: Push platform image
         if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+        env:
+          ARCH: ${{ matrix.arch }}
         run: |
-          test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' pixelpact:local)" = "linux/${{ matrix.arch }}"
+          test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' pixelpact:local)" = "linux/$ARCH"
 
           # A unique run ID prevents different commits racing on staging tags.
           # It stays the same when a failed matrix job is rerun.
-          stage="$REGISTRY/$IMAGE_NAME:build-$GITHUB_RUN_ID-${{ matrix.arch }}"
+          stage="$REGISTRY/$IMAGE_NAME:build-$GITHUB_RUN_ID-$ARCH"
           docker tag pixelpact:local "$stage"
           docker push "$stage"
 
@@ -128,7 +138,7 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: read
-      packages: write
+      packages: write # Publish the multi-platform image index.
     steps:
       - name: Extract metadata (tags, labels) for Docker
         id: meta
