@@ -33,12 +33,13 @@ in {
           if pkgs.stdenv.hostPlatform.isLinux
           then "build-image"
           # A local build on macOS needs a Linux builder. Use the image that CI publishes from main.
-          else ''
-            docker pull ghcr.io/ergon/pixelpact:main
-            docker tag ghcr.io/ergon/pixelpact:main pixelpact:local
-          ''
+          else "pull-image"
         }
         docker compose -f server/docker-compose.yml up --pull never
+      '';
+      pull-image.text = ''
+        docker pull ghcr.io/ergon/pixelpact:main
+        docker tag ghcr.io/ergon/pixelpact:main pixelpact:local
       '';
     }
     // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
