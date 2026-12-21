@@ -20,7 +20,9 @@ describe("BrowserRenderer", () => {
   it("screenshot takes a screenshot of the given url", async () => {
     await renderer.start();
 
-    const screenshot = await renderer.screenshot("https://github.com");
+    const screenshot = await renderer.screenshot(
+      "data:text/html,<h1>Pixelpact</h1>",
+    );
 
     expect(screenshot).toBeInstanceOf(Buffer);
     expect(screenshot.length).toBeGreaterThan(0);
