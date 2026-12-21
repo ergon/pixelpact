@@ -4,6 +4,7 @@
   makeFontsConf,
   fontconfig,
   liberation_ttf,
+  liberation-sans-narrow,
   dejavu_fonts,
   freefont_ttf,
   gyre-fonts,
@@ -12,6 +13,9 @@
   noto-fonts-cjk-serif,
   noto-fonts-color-emoji,
   unifont,
+  ipafont,
+  wqy_zenhei,
+  tlwg,
 }: let
   browsers = playwright-driver.browsers.override {
     # Pixelpact uses chromium.launch() with its default headless mode.
@@ -38,6 +42,7 @@
     fontDirectories = [
       # Common Linux desktop and metric-compatible web fonts.
       liberation_ttf
+      liberation-sans-narrow
       dejavu_fonts
       freefont_ttf
       gyre-fonts
@@ -47,6 +52,10 @@
       noto-fonts-cjk-serif
       noto-fonts-color-emoji
       unifont
+      # Japanese, Chinese and Thai fonts of the image.
+      ipafont
+      wqy_zenhei
+      tlwg
     ];
   };
 in {
