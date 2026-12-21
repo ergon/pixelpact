@@ -27,11 +27,11 @@
           program = "${config.packages.image}";
         };
         packages = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux (let
-          pixelpact = import ./nix/server.nix {inherit pkgs;};
-          browser = import ./nix/browser.nix {inherit pkgs;};
+          pixelpact = import ./nix/packages/server.nix {inherit pkgs;};
+          browser = import ./nix/packages/browser.nix {inherit pkgs;};
         in {
           inherit pixelpact;
-          image = import ./nix/image.nix {
+          image = import ./nix/packages/image.nix {
             inherit pkgs pixelpact browser;
             revision = inputs.self.rev or "dirty";
           };

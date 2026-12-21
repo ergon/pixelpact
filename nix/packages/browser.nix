@@ -1,5 +1,5 @@
 {pkgs}: let
-  npmVersion = (builtins.fromJSON (builtins.readFile ../server/package-lock.json)).packages."node_modules/playwright-core".version;
+  npmVersion = (builtins.fromJSON (builtins.readFile ../../server/package-lock.json)).packages."node_modules/playwright-core".version;
   driver = pkgs.playwright-driver;
   browsers = driver.browsers.override {
     # Pixelpact uses chromium.launch() with its default headless mode.

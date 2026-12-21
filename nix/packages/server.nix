@@ -1,11 +1,11 @@
 {pkgs}: let
-  package = builtins.fromJSON (builtins.readFile ../server/package.json);
+  package = builtins.fromJSON (builtins.readFile ../../server/package.json);
   src = pkgs.lib.fileset.toSource {
-    root = ../server;
+    root = ../../server;
     fileset = pkgs.lib.fileset.unions [
-      ../server/package.json
-      ../server/package-lock.json
-      ../server/src
+      ../../server/package.json
+      ../../server/package-lock.json
+      ../../server/src
     ];
   };
 in

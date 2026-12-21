@@ -5,7 +5,7 @@
   ...
 }: let
   cfg = config.playwright;
-  browser = import ./browser.nix {inherit pkgs;};
+  browser = import ./packages/browser.nix {inherit pkgs;};
 in {
   options.playwright.enable = lib.mkEnableOption "the pinned Playwright browser on Linux";
 

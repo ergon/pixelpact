@@ -6,7 +6,7 @@
 }: let
   repositoryRoot = config.git.root.shellVariable;
 
-  browser = import ./browser.nix {inherit pkgs;};
+  browser = import ./packages/browser.nix {inherit pkgs;};
 
   node =
     if pkgs.stdenv.hostPlatform.isLinux
