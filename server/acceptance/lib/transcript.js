@@ -225,9 +225,24 @@ async function writePixelDiff(file, actual, golden) {
  */
 export function normalizeLogs({ stdout, stderr }) {
   return [
-    ...lines(stdout).map(normalizeLine),
+    ...renumberRequests(lines(stdout).map(normalizeLine)),
     ...lines(stderr).map((line) => ({ stream: "stderr", raw: scrub(line) })),
   ];
+}
+
+/** Docker health checks are not logged, but they take request ids too. The number of
+ * checks depends on timing, so the ids are numbered again in the order they appear. */
+function renumberRequests(entries) {
+  const ids = new Map();
+  return entries.map((entry) => {
+    if (entry.reqId === undefined) {
+      return entry;
+    }
+    if (!ids.has(entry.reqId)) {
+      ids.set(entry.reqId, `req-${ids.size + 1}`);
+    }
+    return { ...entry, reqId: ids.get(entry.reqId) };
+  });
 }
 
 function lines(output) {

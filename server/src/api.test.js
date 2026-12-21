@@ -17,6 +17,14 @@ describe("api", () => {
     app = undefined;
   });
 
+  describe("GET /health", () => {
+    it("returns 200", async () => {
+      const response = await app.inject({ method: "GET", url: "/health" });
+
+      expect(response.statusCode).toBe(200);
+    });
+  });
+
   describe("POST /check", () => {
     it("returns 400 when actualHtml is missing", async () => {
       const response = await app.inject({
