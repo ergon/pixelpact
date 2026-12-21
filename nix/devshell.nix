@@ -24,10 +24,19 @@ in {
   scripts = {
     start-server.text = ''cd "${repositoryRoot}/server"; npm run start'';
     start-server-docker.text = ''
-      set -o pipefail
       cd "${repositoryRoot}"
-      image=$(nix build --no-link --print-out-paths .#image)
-      "$image" | docker load
+      ${
+        if pkgs.stdenv.hostPlatform.isLinux
+        then ''
+          image=$(nix build --no-link --print-out-paths .#image)
+          "$image" | docker load
+        ''
+        # A local build on macOS needs a Linux builder. Use the image that CI publishes from main.
+        else ''
+          docker pull ghcr.io/ergon/pixelpact:main
+          docker tag ghcr.io/ergon/pixelpact:main pixelpact:local
+        ''
+      }
       docker compose -f server/docker-compose.yml up --pull never
     '';
   };
