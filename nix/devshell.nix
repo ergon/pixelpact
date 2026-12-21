@@ -45,6 +45,13 @@ in {
     // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
       build-image.text = ''
         cd "${repositoryRoot}"
+        # Loading streams all layers again, which takes seconds even when nothing changed.
+        expected=$(nix eval --raw .#image.inputsHash)
+        loaded=$(docker image inspect --format '{{index .Config.Labels "ch.ergon.pixelpact.inputs-hash"}}' pixelpact:local 2>/dev/null || true)
+        if [ "$loaded" = "$expected" ]; then
+          echo "pixelpact:local is up to date"
+          exit 0
+        fi
         image=$(nix build --no-link --print-out-paths .#image)
         "$image" | docker load
       '';
