@@ -42,51 +42,10 @@ jobs:
 
       # Build once: the same image is smoke-tested and, for releases, pushed.
       - name: Build image
-        run: |
-          set -o pipefail
-          image=$(nix build --no-link --print-out-paths .#image)
-          "$image" | docker load
-          test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' pixelpact:local)" = "linux/${{ matrix.arch }}"
-          test "$(docker image inspect --format '{{.Config.User}}' pixelpact:local)" = "10001:10001"
+        run: nix develop --command build-image
 
-      - name: Smoke test Docker image
-        run: |
-          # Use the actual hardened Compose settings, not a different test configuration.
-          compose() { docker compose -f server/docker-compose.yml "$@"; }
-          trap 'compose logs; compose down' EXIT
-          compose up --detach --pull never
-
-          # Any HTTP response, including 404, shows that the server listens.
-          curl --silent --show-error --output /dev/null \
-            --retry 30 --retry-all-errors --retry-delay 1 \
-            http://127.0.0.1:8888/
-
-          response="$RUNNER_TEMP/render-response.json"
-          request="$RUNNER_TEMP/render-request.json"
-          jq --null-input --rawfile actualHtml server/testdata/template.mhtml \
-            '{actualHtml: $actualHtml, viewport: {width: 800, height: 600}}' > "$request"
-          curl --fail-with-body --silent --show-error --output "$response" \
-            --max-time 60 --header 'Content-Type: application/json' --data @"$request" \
-            http://127.0.0.1:8888/render \
-            || { cat "$response"; exit 1; }
-
-          # Verify the image really rendered a PNG of the requested dimensions.
-          jq -er '.actual' "$response" | base64 --decode > "$RUNNER_TEMP/render.png"
-          python3 - "$RUNNER_TEMP/render.png" <<'PY'
-          import struct
-          import sys
-          with open(sys.argv[1], "rb") as f:
-              header = f.read(24)
-          assert header[:8] == b"\x89PNG\r\n\x1a\n"
-          assert struct.unpack(">II", header[16:24]) == (800, 600)
-          PY
-
-          # Compare a second render to the first on this architecture.
-          jq --slurpfile rendered "$response" '. + {expected: $rendered[0].actual}' "$request" \
-            | curl --fail-with-body --silent --show-error --max-time 60 \
-              --header 'Content-Type: application/json' --data @- \
-              http://127.0.0.1:8888/check \
-            | jq -e '.numDiffPixels == 0'
+      - name: Smoke test image
+        run: nix develop --command smoke-test-image
 
       - name: Log in to the Container registry
         if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
@@ -99,6 +58,8 @@ jobs:
       - name: Push platform image
         if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
         run: |
+          test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' pixelpact:local)" = "linux/${{ matrix.arch }}"
+
           # A unique run ID prevents different commits racing on staging tags.
           # It stays the same when a failed matrix job is rerun.
           stage="$REGISTRY/$IMAGE_NAME:build-$GITHUB_RUN_ID-${{ matrix.arch }}"
