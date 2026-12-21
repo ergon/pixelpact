@@ -6,9 +6,10 @@ export default defineConfig({
     environment: "node",
     include: ["acceptance/cases/**/*.test.js"],
     globalSetup: ["acceptance/lib/image.js"],
-    // Each case launches a container plus a chromium instance (~200MB).
+    // Each case has its own container on a free port, so the cases can run in parallel.
+    // Each container needs about 200MB for chromium.
     pool: "forks",
-    fileParallelism: false,
+    maxWorkers: 4,
     // A cold `build-image` has to fit in globalSetup.
     hookTimeout: 600_000,
     testTimeout: 120_000,
