@@ -4,8 +4,14 @@
   pixelpact,
   playwrightEnv,
   revision ? "dirty",
+  # A stream script runs on Linux only. An archive can also be loaded on macOS.
+  archive ? false,
 }:
-dockerTools.streamLayeredImage {
+(
+  if archive
+  then dockerTools.buildLayeredImage
+  else dockerTools.streamLayeredImage
+) {
   name = "pixelpact";
   tag = "local";
 
