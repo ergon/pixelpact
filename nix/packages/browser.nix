@@ -1,5 +1,6 @@
 {
   playwright-driver,
+  runCommand,
   makeFontsConf,
   fontconfig,
   liberation_ttf,
@@ -20,6 +21,13 @@
     withWebkit = false;
     withFfmpeg = false;
   };
+  # Playwright validates the host only for a browser that it finds itself. The Nix browser needs
+  # no validation, and the variable that skips it prints a warning on each launch.
+  chromium = runCommand "chromium-headless-shell" {} ''
+    mkdir -p $out/bin
+    ln -s ${browsers}/chromium_headless_shell-*/chrome-headless-shell-*/chrome-headless-shell $out/bin/
+    test -x $out/bin/chrome-headless-shell
+  '';
   fonts = makeFontsConf {
     # The default includes /etc/fonts/conf.d, which the image does not have, and on a dev machine
     # it adds the host config. Without the generic aliases (serif, Arial, ...) every family
@@ -43,11 +51,9 @@
   };
 in {
   env = {
-    # The browsers work only with this Playwright version. The tests check the npm version against it.
+    # The browser works only with this Playwright version. The tests check the npm version against it.
     PIXELPACT_PLAYWRIGHT_VERSION = playwright-driver.version;
-    PLAYWRIGHT_BROWSERS_PATH = "${browsers}";
-    # Nix supplies patched binaries and their dependencies, not apt packages.
-    PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
+    PIXELPACT_CHROMIUM = "${chromium}/bin/chrome-headless-shell";
     PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD = "1";
     FONTCONFIG_FILE = "${fonts}";
     TZ = "UTC";
