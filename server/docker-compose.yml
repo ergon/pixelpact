@@ -1,5 +1,30 @@
 services:
   pixelpact:
     image: pixelpact:local
+
+    # The image also defaults to this unprivileged UID/GID.
+    user: "10001:10001"
+
+    # Reap orphaned Chromium processes and forward termination signals.
+    init: true
+
+    # Keep the app and Nix store immutable.
+    read_only: true
+
+    # Give Chromium sufficient shared memory without sharing host IPC.
+    shm_size: 512mb
+
+    # Browser profiles, font caches and temporary HTML need writable storage.
+    tmpfs:
+      - /tmp:mode=1777
+
+    # Drop all Linux capabilities and prevent privilege escalation.
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+    # Pixelpact has no authentication and is intended for trusted local use.
+    # Playwright's Chromium sandbox is disabled by default even as non-root.
     ports:
-      - "8888:8888"
+      - "127.0.0.1:8888:8888"
