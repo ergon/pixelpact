@@ -1,7 +1,7 @@
 name: Create and publish pixelpact docker image
 
-# All branches build and test the image, so a broken image fails the branch before merge.
-# Only main and v* tags publish it.
+# Build and smoke-test both native images on every branch.
+# Publish the multi-platform image only from main and v* tags.
 on:
   push:
     branches:
@@ -18,8 +18,16 @@ env:
   IMAGE_NAME: ${{ github.repository }}
 
 jobs:
-  build-and-push-image:
-    runs-on: ubuntu-latest
+  build-image:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: amd64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     permissions:
       contents: read
@@ -32,23 +40,18 @@ jobs:
       - name: Install Nix
         uses: nixbuild/nix-quick-install-action@e0ea8f6061c766e5c1d927cea8be769a1c5108a9 # v36
 
-      - name: Extract metadata (tags, labels) for Docker
-        id: meta
-        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
-        with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
-
       # Build once: the same image is smoke-tested and, for releases, pushed.
       - name: Build image
         run: |
           set -o pipefail
           image=$(nix build --no-link --print-out-paths .#image)
           "$image" | docker load
+          test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' pixelpact:local)" = "linux/${{ matrix.arch }}"
           test "$(docker image inspect --format '{{.Config.User}}' pixelpact:local)" = "10001:10001"
 
-      # Rendering launches the browser of the image: the npm package must find it.
       - name: Smoke test Docker image
         run: |
+          # Use the actual hardened Compose settings, not a different test configuration.
           compose() { docker compose -f server/docker-compose.yml "$@"; }
           trap 'compose logs; compose down' EXIT
           compose up --detach --pull never
@@ -59,12 +62,31 @@ jobs:
             http://127.0.0.1:8888/
 
           response="$RUNNER_TEMP/render-response.json"
+          request="$RUNNER_TEMP/render-request.json"
           jq --null-input --rawfile actualHtml server/testdata/template.mhtml \
-            '{actualHtml: $actualHtml, viewport: {width: 800, height: 600}}' \
-            | curl --fail-with-body --silent --show-error --output "$response" \
-              --max-time 60 --header 'Content-Type: application/json' --data @- \
-              http://127.0.0.1:8888/render \
+            '{actualHtml: $actualHtml, viewport: {width: 800, height: 600}}' > "$request"
+          curl --fail-with-body --silent --show-error --output "$response" \
+            --max-time 60 --header 'Content-Type: application/json' --data @"$request" \
+            http://127.0.0.1:8888/render \
             || { cat "$response"; exit 1; }
+
+          # Verify the image really rendered a PNG of the requested dimensions.
+          jq -er '.actual' "$response" | base64 --decode > "$RUNNER_TEMP/render.png"
+          python3 - "$RUNNER_TEMP/render.png" <<'PY'
+          import struct
+          import sys
+          with open(sys.argv[1], "rb") as f:
+              header = f.read(24)
+          assert header[:8] == b"\x89PNG\r\n\x1a\n"
+          assert struct.unpack(">II", header[16:24]) == (800, 600)
+          PY
+
+          # Compare a second render to the first on this architecture.
+          jq --slurpfile rendered "$response" '. + {expected: $rendered[0].actual}' "$request" \
+            | curl --fail-with-body --silent --show-error --max-time 60 \
+              --header 'Content-Type: application/json' --data @- \
+              http://127.0.0.1:8888/check \
+            | jq -e '.numDiffPixels == 0'
 
       - name: Log in to the Container registry
         if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
@@ -74,12 +96,50 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Push Docker image
+      - name: Push platform image
         if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+        run: |
+          # A unique run ID prevents different commits racing on staging tags.
+          # It stays the same when a failed matrix job is rerun.
+          stage="$REGISTRY/$IMAGE_NAME:build-$GITHUB_RUN_ID-${{ matrix.arch }}"
+          docker tag pixelpact:local "$stage"
+          docker push "$stage"
+
+  publish-image:
+    needs: build-image
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Extract metadata (tags, labels) for Docker
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+
+      - name: Log in to the Container registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish multi-platform image index
         env:
           TAGS: ${{ steps.meta.outputs.tags }}
         run: |
+          image="$REGISTRY/$IMAGE_NAME"
+          args=()
           for tag in $TAGS; do
-            docker tag pixelpact:local "$tag"
-            docker push "$tag"
+            args+=(--tag "$tag")
+          done
+          docker buildx imagetools create "${args[@]}" \
+            "$image:build-$GITHUB_RUN_ID-amd64" \
+            "$image:build-$GITHUB_RUN_ID-arm64"
+
+          for tag in $TAGS; do
+            docker buildx imagetools inspect --raw "$tag" \
+              | jq -e '[.manifests[].platform | .os + "/" + .architecture] | sort == ["linux/amd64", "linux/arm64"]'
           done
