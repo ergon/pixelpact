@@ -29,5 +29,16 @@
   "lockFileMaintenance": {
     "enabled": true,
     "extends": ["schedule:weekly"]
-  }
+  },
+  "customManagers": [
+    {
+      "description": "Update the GitHub runner labels in workflow matrices. The github-actions manager reads only literal runs-on values.",
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.github/workflows/[^/]+\\.ya?ml$/"],
+      "matchStrings": [
+        "runner: (?<depName>ubuntu)-(?<currentValue>\\d+\\.\\d+(?:-arm)?)\\s"
+      ],
+      "datasourceTemplate": "github-runners"
+    }
+  ]
 }
