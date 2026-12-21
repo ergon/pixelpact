@@ -1,6 +1,6 @@
 {
   "name": "pixelpact",
-  "version": "1.0.0",
+  "private": true,
   "description": "Pixelpact gets you started quickly with visual testing for the web.",
   "type": "module",
   "author": "Ergon Informatik AG",

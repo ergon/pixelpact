@@ -10,7 +10,8 @@
 in
   buildNpmPackage (finalAttrs: {
     pname = packageJson.name;
-    inherit (packageJson) version;
+    # The git tag is the release version. Nix only uses this value in the store path name.
+    version = "0";
 
     src = lib.fileset.toSource {
       root = ../../server;

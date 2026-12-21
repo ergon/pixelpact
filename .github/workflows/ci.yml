@@ -1,7 +1,7 @@
 name: CI
 
 # Test on every push. Build both native images and run the acceptance tests against them after all tests pass.
-# Publish the multi-platform image only from main and v* tags.
+# Publish the multi-platform image only from main and v* tags. Create a GitHub Release for v* tags.
 on:
   push:
     branches:
@@ -161,3 +161,16 @@ jobs:
             docker buildx imagetools inspect --raw "$tag" \
               | jq -e '[.manifests[].platform | .os + "/" + .architecture] | sort == ["linux/amd64", "linux/arm64"]'
           done
+
+  release:
+    needs: publish-image
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write # Create the GitHub Release.
+    steps:
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
