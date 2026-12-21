@@ -9,7 +9,7 @@ export default defineConfig({
     // Each case launches a container plus a chromium instance (~200MB).
     pool: "forks",
     fileParallelism: false,
-    // A cold `docker build` has to fit in globalSetup.
+    // A cold `build-image` has to fit in globalSetup.
     hookTimeout: 600_000,
     testTimeout: 120_000,
   },

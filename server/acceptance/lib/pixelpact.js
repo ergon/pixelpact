@@ -15,8 +15,9 @@ import { createRecorder, normalizeLogs, pinGoldens } from "./transcript.js";
  * test and cases cannot leak state into each other.
  *
  * @param {string} dir the case directory, as `import.meta.dirname`
- * @param {Record<string, string>} env container environment; `LOG_LEVEL=debug`
- *   by default so the goldens capture the full render trace
+ * @param {Record<string, string>} env container environment, limited to the variables
+ *   that `docker-compose.yml` passes on; `LOG_LEVEL=debug` by default so the goldens
+ *   capture the full render trace
  */
 export function pixelpactCase(dir, env = { LOG_LEVEL: "debug" }) {
   let container;

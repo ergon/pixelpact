@@ -1,27 +1,29 @@
 import { spawn } from "node:child_process";
+import { fileURLToPath } from "node:url";
 
-const READY_DEADLINE_MS = 60_000;
-const READY_POLL_MS = 250;
-/** What `index.js` logs once fastify is bound. */
-const LISTENING_MESSAGE = "Server listening at";
+const COMPOSE_FILE = fileURLToPath(
+  new URL("../../docker-compose.yml", import.meta.url),
+);
+const SERVICE = "pixelpact";
+const READY_TIMEOUT_SECONDS = "60";
+
+let projects = 0;
 
 /** Runs `docker` with {@link args}.
  * @param {string[]} args
- * @param {{stream?: boolean}} options `stream` inherits stdio instead of capturing it,
- *   so a cold `docker build` reports progress as it happens.
+ * @param {NodeJS.ProcessEnv} env
  * @returns {Promise<{stdout: string, stderr: string, code: number}>}
  */
-export function docker(args, { stream = false } = {}) {
+export function docker(args, env = process.env) {
   return new Promise((resolve, reject) => {
     const child = spawn("docker", args, {
-      stdio: stream
-        ? ["ignore", "inherit", "inherit"]
-        : ["ignore", "pipe", "pipe"],
+      stdio: ["ignore", "pipe", "pipe"],
+      env,
     });
     let stdout = "";
     let stderr = "";
-    child.stdout?.on("data", (chunk) => (stdout += chunk));
-    child.stderr?.on("data", (chunk) => (stderr += chunk));
+    child.stdout.on("data", (chunk) => (stdout += chunk));
+    child.stderr.on("data", (chunk) => (stderr += chunk));
     child.on("error", reject);
     child.on("close", (code) => {
       if (code === 0) {
@@ -37,94 +39,52 @@ export function docker(args, { stream = false } = {}) {
   });
 }
 
-/** Starts a container of {@link image} and waits until it is listening.
+/** Starts {@link image} with `docker-compose.yml`, so the suite tests the same
+ * container settings as `start-server-docker`, and waits until it is healthy.
  *
- * The image hardcodes port 8888 with no PORT override, so the host side is
- * published as an ephemeral port to keep concurrent runs from colliding.
+ * Each container gets its own Compose project and a free host port, so runs
+ * do not collide.
  *
  * @param {string} image
- * @param {Record<string, string>} env passed through as `-e KEY=VALUE`
- * @returns {Promise<{id: string, baseUrl: string}>}
+ * @param {Record<string, string>} env only the variables that `docker-compose.yml` passes on
+ * @returns {Promise<{id: string, baseUrl: string, compose: (...args: string[]) => Promise<{stdout: string}>}>}
  */
 export async function startContainer(image, env) {
-  const environment = Object.entries(env).flatMap(([key, value]) => [
-    "-e",
-    `${key}=${value}`,
-  ]);
-  const { stdout } = await docker([
-    "run",
-    "--detach",
-    "--publish",
-    "127.0.0.1:0:8888",
-    ...environment,
-    image,
-  ]);
-  const id = stdout.trim();
+  const project = `pixelpact-acceptance-${process.pid}-${++projects}`;
+  const environment = {
+    ...process.env,
+    ...env,
+    PIXELPACT_IMAGE: image,
+    PIXELPACT_PORT: "0",
+  };
+  const compose = (...args) =>
+    docker(
+      ["compose", "--project-name", project, "--file", COMPOSE_FILE, ...args],
+      environment,
+    );
 
   try {
-    const container = { id, baseUrl: await resolveBaseUrl(id) };
-    await waitUntilReady(container);
-    return container;
+    await compose(
+      "up",
+      "--detach",
+      "--wait",
+      "--wait-timeout",
+      READY_TIMEOUT_SECONDS,
+      "--pull",
+      "never",
+    );
+    const { stdout: id } = await compose("ps", "--all", "--quiet", SERVICE);
+    const { stdout: address } = await compose("port", SERVICE, "8888");
+    const port = address.trim().split(":").pop();
+    return { id: id.trim(), baseUrl: `http://127.0.0.1:${port}`, compose };
   } catch (error) {
+    const { stdout = "" } = await compose("logs", "--no-color").catch(
+      () => ({}),
+    );
     // Never leak a container just because it failed to come up.
-    await removeContainer({ id }).catch(() => {});
-    throw error;
+    await compose("down").catch(() => {});
+    throw new Error(`${error.message}\n--- container logs ---\n${stdout}`);
   }
-}
-
-async function resolveBaseUrl(id) {
-  const { stdout } = await docker(["port", id, "8888/tcp"]);
-  const port = stdout.trim().split("\n")[0]?.split(":").pop();
-  if (!port) {
-    throw new Error(`Failed to resolve the published port of container ${id}`);
-  }
-  return `http://127.0.0.1:${port}`;
-}
-
-/** Waits for the server to say it is listening.
- *
- * Readiness is read from the log rather than probed over HTTP on purpose: a
- * probe request would land in the log golden of every single case and shift
- * every reqId. It also needs no route, which the server is short of - there is
- * no GET endpoint and no healthcheck.
- *
- * This means a case must run at a level where `info` is emitted. Every case
- * does; a quieter one would need a different signal.
- */
-async function waitUntilReady(container) {
-  const deadline = Date.now() + READY_DEADLINE_MS;
-  while (Date.now() < deadline) {
-    const { stdout, stderr } = await readContainerLogs(container);
-    if (stdout.includes(LISTENING_MESSAGE)) {
-      return;
-    }
-    if (!(await isRunning(container))) {
-      throw new Error(
-        `Container ${container.id} exited before it started listening.` +
-          logTail({ stdout, stderr }),
-      );
-    }
-    await new Promise((resolve) => setTimeout(resolve, READY_POLL_MS));
-  }
-  throw new Error(
-    `Container ${container.id} did not log "${LISTENING_MESSAGE}" within ` +
-      `${READY_DEADLINE_MS}ms.` +
-      logTail(await readContainerLogs(container).catch(() => ({}))),
-  );
-}
-
-async function isRunning(container) {
-  const { stdout } = await docker([
-    "inspect",
-    "--format",
-    "{{.State.Running}}",
-    container.id,
-  ]);
-  return stdout.trim() === "true";
-}
-
-function logTail({ stdout = "", stderr = "" }) {
-  return `\n--- container logs ---\n${stdout}${stderr}`;
 }
 
 /** Stops the container so the log stream covers the whole lifecycle,
@@ -142,14 +102,13 @@ export async function stopContainer(container) {
   return Number(stdout.trim());
 }
 
-/** Reads everything the container wrote. stdout and stderr are captured
- * separately because docker demultiplexes them; stderr is appended last and
- * marked by {@link normalizeLogs}, since anything there is a crash, not logging. */
+/** Reads everything the container wrote. Pino logs to stdout. stderr has only
+ * crash output and Playwright warnings, so {@link normalizeLogs} appends it last and marks it. */
 export async function readContainerLogs(container) {
   const { stdout, stderr } = await docker(["logs", container.id]);
   return { stdout, stderr };
 }
 
 export async function removeContainer(container) {
-  await docker(["rm", "--force", container.id]);
+  await container.compose("down");
 }

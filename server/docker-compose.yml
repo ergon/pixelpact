@@ -1,6 +1,10 @@
 services:
   pixelpact:
-    image: pixelpact:local
+    image: ${PIXELPACT_IMAGE:-pixelpact:local}
+
+    # Passed on only when set, for example LOG_LEVEL=debug.
+    environment:
+      - LOG_LEVEL
 
     # Reap orphaned Chromium processes and forward termination signals.
     init: true
@@ -24,4 +28,5 @@ services:
     # Pixelpact has no authentication and is intended for trusted local use.
     # Playwright's Chromium sandbox is disabled by default even as non-root.
     ports:
-      - "127.0.0.1:8888:8888"
+      # PIXELPACT_PORT=0 selects a free port.
+      - "127.0.0.1:${PIXELPACT_PORT:-8888}:8888"
