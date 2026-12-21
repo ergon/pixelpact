@@ -2,9 +2,6 @@ services:
   pixelpact:
     image: pixelpact:local
 
-    # The image also defaults to this unprivileged UID/GID.
-    user: "10001:10001"
-
     # Reap orphaned Chromium processes and forward termination signals.
     init: true
 
