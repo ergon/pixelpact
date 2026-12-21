@@ -7,7 +7,7 @@
 {"level":"debug","name":"pixelpact","reqId":"req-1","url":"file://<workspace>/index.html","msg":"Loading page"}
 {"level":"debug","name":"pixelpact","reqId":"req-1","url":"file://<workspace>/index.html","loadDurationMs":"<ms>","screenshotDurationMs":"<ms>","bytes":14187,"msg":"Screenshot taken"}
 {"level":"debug","name":"pixelpact","reqId":"req-1","msg":"Browser closed"}
-{"level":"info","name":"pixelpact","reqId":"req-1","viewport":{"width":800,"height":600},"fullpage":false,"mhtmlConverter":true,"styled":false,"actualBytes":14187,"renderDurationMs":"<ms>","msg":"Render completed"}
+{"level":"info","name":"pixelpact","reqId":"req-1","viewport":{"width":800,"height":600},"fullpage":false,"mhtmlConverter":true,"reducedMotion":"reduce","styled":false,"actualBytes":14187,"renderDurationMs":"<ms>","msg":"Render completed"}
 {"level":"info","name":"pixelpact","reqId":"req-1","res":{"statusCode":200},"responseTime":"<ms>","msg":"request completed"}
 {"level":"info","name":"pixelpact","reqId":"req-2","req":{"method":"POST","url":"/check","host":"<host>","remoteAddress":"<address>","remotePort":"<port>"},"msg":"incoming request"}
 {"level":"debug","name":"pixelpact","reqId":"req-2","mhtmlBytes":2154,"workspaceDirectory":"<workspace>","msg":"Rendering page source"}
@@ -16,7 +16,7 @@
 {"level":"debug","name":"pixelpact","reqId":"req-2","url":"file://<workspace>/index.html","msg":"Loading page"}
 {"level":"debug","name":"pixelpact","reqId":"req-2","url":"file://<workspace>/index.html","loadDurationMs":"<ms>","screenshotDurationMs":"<ms>","bytes":14910,"msg":"Screenshot taken"}
 {"level":"debug","name":"pixelpact","reqId":"req-2","msg":"Browser closed"}
-{"level":"info","name":"pixelpact","reqId":"req-2","viewport":{"width":800,"height":600},"fullpage":false,"mhtmlConverter":true,"styled":false,"expectedBytes":14187,"actualBytes":14910,"numDiffPixels":734,"renderDurationMs":"<ms>","compareDurationMs":"<ms>","msg":"Check completed"}
+{"level":"info","name":"pixelpact","reqId":"req-2","viewport":{"width":800,"height":600},"fullpage":false,"mhtmlConverter":true,"reducedMotion":"reduce","styled":false,"expectedBytes":14187,"actualBytes":14910,"numDiffPixels":734,"renderDurationMs":"<ms>","compareDurationMs":"<ms>","msg":"Check completed"}
 {"level":"info","name":"pixelpact","reqId":"req-2","res":{"statusCode":200},"responseTime":"<ms>","msg":"request completed"}
 {"level":"info","name":"pixelpact","signal":"SIGTERM","msg":"Shutting down"}
 {"level":"info","name":"pixelpact","msg":"Shutdown complete"}

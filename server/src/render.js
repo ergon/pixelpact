@@ -7,10 +7,7 @@ import { logger, measure } from "./logger.js";
 
 export async function render(
   actualMhtml,
-  viewport,
-  fullpage,
-  style,
-  usehMhtmlConverter,
+  { viewport, fullpage, style, usehMhtmlConverter, reducedMotion },
 ) {
   const renderer = new BrowserRenderer();
   const workspaceDirectory = await fs.mkdtemp(
@@ -37,12 +34,12 @@ export async function render(
   }
   try {
     await renderer.start();
-    return await renderer.screenshot(
-      `file://${indexFile}`,
+    return await renderer.screenshot(`file://${indexFile}`, {
       viewport,
-      fullpage,
+      fullPage: fullpage,
       style,
-    );
+      reducedMotion,
+    });
   } finally {
     await fs.rm(indexFile);
     await fs.rmdir(workspaceDirectory);
@@ -65,10 +62,10 @@ export class BrowserRenderer {
     );
   }
 
-  async screenshot(url, viewport, fullPage, style) {
+  async screenshot(url, { viewport, fullPage, style, reducedMotion } = {}) {
     logger.debug({ url }, "Loading page");
     const [page, loadDurationMs] = await measure(async () => {
-      const page = await this.browser.newPage({ viewport });
+      const page = await this.browser.newPage({ viewport, reducedMotion });
       await page.goto(url);
       return page;
     });

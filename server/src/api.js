@@ -3,6 +3,9 @@ import { compare } from "./compare.js";
 import { render } from "./render.js";
 import { logger, measure, withLogContext } from "./logger.js";
 
+// Animations make screenshots flaky, so pages render without motion unless the client asks for it.
+const DEFAULT_REDUCED_MOTION = "reduce";
+
 export function buildFastify(renderFn, compareFn) {
   const server = fastify({
     bodyLimit: 512 * 1024 * 1024, // 512MB
@@ -25,6 +28,12 @@ export function buildFastify(renderFn, compareFn) {
   });
 
   server.addSchema({
+    $id: "#reduced-motion",
+    type: "string",
+    enum: ["reduce", "no-preference"],
+  });
+
+  server.addSchema({
     $id: "#check-request",
     type: "object",
     properties: {
@@ -34,6 +43,7 @@ export function buildFastify(renderFn, compareFn) {
       viewport: { $ref: "#viewport" },
       style: { type: "string" },
       usehMhtmlConverter: { type: "boolean" },
+      reducedMotion: { $ref: "#reduced-motion" },
     },
     required: ["actualHtml", "expected", "viewport"],
   });
@@ -47,6 +57,7 @@ export function buildFastify(renderFn, compareFn) {
       viewport: { $ref: "#viewport" },
       style: { type: "string" },
       usehMhtmlConverter: { type: "boolean" },
+      reducedMotion: { $ref: "#reduced-motion" },
     },
     required: ["actualHtml", "viewport"],
   });
@@ -67,9 +78,17 @@ export function buildFastify(renderFn, compareFn) {
       const fullpage = request.body.fullpage ?? false;
       const style = request.body.style;
       const usehMhtmlConverter = request.body.usehMhtmlConverter ?? true;
+      const reducedMotion =
+        request.body.reducedMotion ?? DEFAULT_REDUCED_MOTION;
 
       const [actual, renderDurationMs] = await measure(() =>
-        renderFn(actualHtml, viewport, fullpage, style, usehMhtmlConverter),
+        renderFn(actualHtml, {
+          viewport,
+          fullpage,
+          style,
+          usehMhtmlConverter,
+          reducedMotion,
+        }),
       );
       const [result, compareDurationMs] = await measure(() =>
         compareFn(expected, actual),
@@ -80,6 +99,7 @@ export function buildFastify(renderFn, compareFn) {
           viewport,
           fullpage,
           mhtmlConverter: usehMhtmlConverter,
+          reducedMotion,
           styled: style !== undefined,
           expectedBytes: expected.length,
           actualBytes: result.actual.length,
@@ -111,9 +131,17 @@ export function buildFastify(renderFn, compareFn) {
       const fullpage = request.body.fullpage ?? false;
       const style = request.body.style;
       const usehMhtmlConverter = request.body.usehMhtmlConverter ?? true;
+      const reducedMotion =
+        request.body.reducedMotion ?? DEFAULT_REDUCED_MOTION;
 
       const [actual, renderDurationMs] = await measure(() =>
-        renderFn(actualHtml, viewport, fullpage, style, usehMhtmlConverter),
+        renderFn(actualHtml, {
+          viewport,
+          fullpage,
+          style,
+          usehMhtmlConverter,
+          reducedMotion,
+        }),
       );
 
       logger.info(
@@ -121,6 +149,7 @@ export function buildFastify(renderFn, compareFn) {
           viewport,
           fullpage,
           mhtmlConverter: usehMhtmlConverter,
+          reducedMotion,
           styled: style !== undefined,
           actualBytes: actual.length,
           renderDurationMs,

@@ -1,0 +1,34 @@
+From: <Saved by Blink>
+Snapshot-Content-Location: http://localhost:8000/motion
+Subject: Motion
+Date: Thu, 29 Jun 2023 10:36:55 -0000
+MIME-Version: 1.0
+Content-Type: multipart/related;
+	type="text/html";
+	boundary="----MultipartBoundary--reducedMotionMediaQuery0000000000----"
+
+
+------MultipartBoundary--reducedMotionMediaQuery0000000000----
+Content-Type: text/html
+Content-ID: <frame-0000000000000000000000000000000C@mhtml.blink>
+Content-Transfer-Encoding: quoted-printable
+Content-Location: http://localhost:8000/motion
+
+<!DOCTYPE html><html lang=3D"en"><head><meta http-equiv=3D"Content-Type" co=
+ntent=3D"text/html; charset=3DUTF-8">
+    <title>Motion</title>
+    <style>
+      body { font-family: serif; margin: 24px; background: #fee; }
+      .reduce { display: none; }
+      @media (prefers-reduced-motion: reduce) {
+        body { background: #efe; }
+        .reduce { display: block; }
+        .no-preference { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <h1 class=3D"reduce">Reduced motion</h1>
+    <h1 class=3D"no-preference">No motion preference</h1>
+  </body></html>
+------MultipartBoundary--reducedMotionMediaQuery0000000000------

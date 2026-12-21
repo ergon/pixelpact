@@ -8,6 +8,7 @@ const diff = "ZGlmZgo=";
 
 describe("api", () => {
   beforeEach(async () => {
+    renderCalls = [];
     app = buildFastify(mockRender, mockCompare);
     await app.ready();
   });
@@ -119,10 +120,54 @@ describe("api", () => {
       expect(Object.keys(body).sort()).toEqual(["actual"]);
       expect(body.actual).toBe(actual);
     });
+
+    it("renders with reduced motion by default", async () => {
+      await app.inject({
+        method: "POST",
+        url: "/render",
+        payload: {
+          actualHtml: "<h1>Hello World</h1>",
+          viewport: { width: 1920, height: 1024 },
+        },
+      });
+
+      expect(renderCalls.at(-1).options.reducedMotion).toBe("reduce");
+    });
+
+    it("renders with the given reduced motion preference", async () => {
+      await app.inject({
+        method: "POST",
+        url: "/render",
+        payload: {
+          actualHtml: "<h1>Hello World</h1>",
+          viewport: { width: 1920, height: 1024 },
+          reducedMotion: "no-preference",
+        },
+      });
+
+      expect(renderCalls.at(-1).options.reducedMotion).toBe("no-preference");
+    });
+
+    it("returns 400 when reducedMotion is unknown", async () => {
+      const response = await app.inject({
+        method: "POST",
+        url: "/render",
+        payload: {
+          actualHtml: "<h1>Hello World</h1>",
+          viewport: { width: 1920, height: 1024 },
+          reducedMotion: "sometimes",
+        },
+      });
+
+      expect(response.statusCode).toBe(400);
+    });
   });
 });
 
-async function mockRender() {
+let renderCalls = [];
+
+async function mockRender(actualHtml, options) {
+  renderCalls.push({ actualHtml, options });
   return Buffer.from("YWN0dWFsCg==", "base64");
 }
 
