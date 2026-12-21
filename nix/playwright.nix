@@ -34,5 +34,11 @@ in {
         else pkgs.nodejs
       )
     ];
+
+    # nixpkgs sets the Playwright version. npm follows it.
+    scripts.sync-playwright.text = ''
+      cd "${config.git.root.shellVariable}/server"
+      npm install --save-exact --no-audit --no-fund "playwright@${pkgs.playwright-driver.version}"
+    '';
   };
 }

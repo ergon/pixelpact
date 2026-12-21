@@ -1,5 +1,4 @@
 {
-  lib,
   playwright-driver,
   makeFontsConf,
   liberation_ttf,
@@ -12,7 +11,6 @@
   noto-fonts-color-emoji,
   unifont,
 }: let
-  npmVersion = (lib.importJSON ../../server/package-lock.json).packages."node_modules/playwright-core".version;
   browsers = playwright-driver.browsers.override {
     # Pixelpact uses chromium.launch() with its default headless mode.
     withChromiumHeadlessShell = true;
@@ -36,15 +34,16 @@
       unifont
     ];
   };
-in
-  assert lib.assertMsg (npmVersion == playwright-driver.version) "Playwright npm version (${npmVersion}) must match nixpkgs (${playwright-driver.version})"; {
-    env = {
-      PLAYWRIGHT_BROWSERS_PATH = "${browsers}";
-      # Nix supplies patched binaries and their dependencies, not apt packages.
-      PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
-      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD = "1";
-      FONTCONFIG_FILE = "${fonts}";
-      TZ = "UTC";
-      LANG = "C.UTF-8";
-    };
-  }
+in {
+  env = {
+    # The browsers work only with this Playwright version. The tests check the npm version against it.
+    PIXELPACT_PLAYWRIGHT_VERSION = playwright-driver.version;
+    PLAYWRIGHT_BROWSERS_PATH = "${browsers}";
+    # Nix supplies patched binaries and their dependencies, not apt packages.
+    PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
+    PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD = "1";
+    FONTCONFIG_FILE = "${fonts}";
+    TZ = "UTC";
+    LANG = "C.UTF-8";
+  };
+}
