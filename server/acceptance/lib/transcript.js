@@ -259,12 +259,13 @@ function normalizeLine(line) {
   }
 }
 
-/** Fields whose value is different on every run. The placeholder keeps the
+/** Fields whose value is not part of the contract. The placeholder keeps the
  * field itself pinned, so one appearing or disappearing is still a failure -
- * only its unstable value is dropped. Timings, durations and byte counts that
- * *are* stable (actualBytes, numDiffPixels, browserVersion) stay verbatim:
- * browserVersion in particular is how a playwright bump announces itself. */
+ * only its value is dropped. Stable values (actualBytes, numDiffPixels) stay.
+ * browserVersion changes with each nixpkgs update even when no pixel changes;
+ * the flake.lock diff already shows the update. */
 const VOLATILE = {
+  browserVersion: "<version>",
   responseTime: "<ms>",
   host: "<host>",
   remoteAddress: "<address>",

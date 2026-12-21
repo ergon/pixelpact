@@ -68,7 +68,7 @@ The PNGs are byte-exact, because only the image renders them. The image supplies
 Values that change on each run become placeholders (`<ms>`, `<host>`, `<address>`, `<port>`, `<workspace>`), so a field that appears or disappears still causes a failure.
 Request ids are numbered again in the order they appear, because the unlogged health checks also use ids.
 A line that is not JSON stays as `{"raw": ...}`, and lines from stderr are marked `{"stream": "stderr"}`.
-`browserVersion` stays, so a Playwright update shows in the diff.
+`browserVersion` becomes `<version>`, because it changes with each nixpkgs update even when no pixel changes.
 
 ## Adding a case
 
