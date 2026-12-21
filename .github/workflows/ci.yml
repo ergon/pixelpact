@@ -46,7 +46,7 @@ jobs:
       - name: Build dev shell
         run: nix develop --command true
 
-      - name: Check formatting
+      - name: Check formatting and lint
         run: nix develop --command treefmt --ci
 
       - name: Install dependencies
