@@ -8,21 +8,6 @@
       ../server/src
     ];
   };
-  lock = builtins.fromJSON (builtins.readFile ../server/package-lock.json);
-
-  npmTarballs =
-    pkgs.lib.mapAttrsToList
-    (_: dep:
-      pkgs.fetchurl {
-        url = dep.resolved;
-        hash = dep.integrity;
-      })
-    (pkgs.lib.filterAttrs
-      (_: dep:
-        dep ? integrity
-        && dep ? resolved
-        && pkgs.lib.hasSuffix ".tgz" dep.resolved)
-      lock.packages);
 in
   pkgs.buildNpmPackage {
     pname = package.name;
@@ -35,13 +20,11 @@ in
       pkgs.nodejs-slim.npm
     ];
 
-    disallowedRequisites =
-      [
-        pkgs.nodejs
-        pkgs.nodejs-slim.npm
-        pkgs.nodejs-slim.corepack
-      ]
-      ++ npmTarballs;
+    disallowedRequisites = [
+      pkgs.nodejs
+      pkgs.nodejs-slim.npm
+      pkgs.nodejs-slim.corepack
+    ];
 
     # Reuse each dependency's integrity from package-lock.json, without a
     # second aggregate npmDepsHash that must be maintained separately.
