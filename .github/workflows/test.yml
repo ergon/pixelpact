@@ -15,17 +15,6 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      # The image supplies the browsers of one playwright version only.
-      # Renovate can update the image and the npm package in different PRs.
-      - name: Check playwright versions agree
-        run: |
-          image=$(sed -n 's|^FROM mcr.microsoft.com/playwright:v\([0-9.]*\)-.*|\1|p' server/Dockerfile)
-          npm=$(jq -r '.dependencies.playwright' server/package.json)
-          if [ "$image" != "$npm" ]; then
-            echo "::error file=server/Dockerfile::playwright image $image and npm package $npm do not agree"
-            exit 1
-          fi
-
       - name: Install Nix
         uses: nixbuild/nix-quick-install-action@e0ea8f6061c766e5c1d927cea8be769a1c5108a9 # v36
         with:

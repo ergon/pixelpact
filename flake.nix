@@ -16,7 +16,27 @@
     flake-parts.lib.mkFlake {inherit inputs;} {
       imports = [inputs.nix-shell-parts.flakeModules.default];
 
-      perSystem = {config, ...}: {
+      perSystem = {
+        config,
+        pkgs,
+        lib,
+        ...
+      }: {
+        apps.image = {
+          type = "app";
+          program = "${config.packages.image}";
+        };
+        packages = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux (let
+          pixelpact = import ./nix/server.nix {inherit pkgs;};
+          browser = import ./nix/browser.nix {inherit pkgs;};
+        in {
+          inherit pixelpact;
+          image = import ./nix/image.nix {
+            inherit pkgs pixelpact browser;
+            revision = inputs.self.rev or "dirty";
+          };
+        });
+
         formatter = config.shells.default.treefmt.build.wrapper;
 
         shells.default.imports = [./nix/devshell.nix];

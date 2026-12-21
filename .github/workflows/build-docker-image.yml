@@ -9,15 +9,18 @@ on:
     tags:
       - v*
 
+defaults:
+  run:
+    shell: bash
+
 env:
   REGISTRY: ghcr.io
   IMAGE_NAME: ${{ github.repository }}
-  SMOKE_TEST_IMAGE: pixelpact:smoke-test
 
 jobs:
   build-and-push-image:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 45
     permissions:
       contents: read
       packages: write
@@ -26,42 +29,41 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
+      - name: Install Nix
+        uses: nixbuild/nix-quick-install-action@e0ea8f6061c766e5c1d927cea8be769a1c5108a9 # v36
+
       - name: Extract metadata (tags, labels) for Docker
         id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
 
-      # Builds the image only once: the published image is the tested image.
-      - name: Build Docker image
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
-        with:
-          context: server
-          load: true
-          tags: |
-            ${{ env.SMOKE_TEST_IMAGE }}
-            ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
+      # Build once: the same image is smoke-tested and, for releases, pushed.
+      - name: Build image
+        run: |
+          set -o pipefail
+          image=$(nix build --no-link --print-out-paths .#image)
+          "$image" | docker load
+          test "$(docker image inspect --format '{{.Config.User}}' pixelpact:local)" = "10001:10001"
 
       # Rendering launches the browser of the image: the npm package must find it.
       - name: Smoke test Docker image
         run: |
-          docker run --detach --name pixelpact --publish 8888:8888 "$SMOKE_TEST_IMAGE"
-          trap 'docker logs pixelpact' EXIT
+          compose() { docker compose -f server/docker-compose.yml "$@"; }
+          trap 'compose logs; compose down' EXIT
+          compose up --detach --pull never
 
-          # Until the server listens, docker resets connections to the published port.
-          # Any HTTP response, also 404, shows that the server listens.
+          # Any HTTP response, including 404, shows that the server listens.
           curl --silent --show-error --output /dev/null \
             --retry 30 --retry-all-errors --retry-delay 1 \
-            http://localhost:8888/
+            http://127.0.0.1:8888/
 
           response="$RUNNER_TEMP/render-response.json"
           jq --null-input --rawfile actualHtml server/testdata/template.mhtml \
             '{actualHtml: $actualHtml, viewport: {width: 800, height: 600}}' \
             | curl --fail-with-body --silent --show-error --output "$response" \
-              --max-time 60 \
-              --header 'Content-Type: application/json' --data @- \
-              http://localhost:8888/render \
+              --max-time 60 --header 'Content-Type: application/json' --data @- \
+              http://127.0.0.1:8888/render \
             || { cat "$response"; exit 1; }
 
       - name: Log in to the Container registry
@@ -78,5 +80,6 @@ jobs:
           TAGS: ${{ steps.meta.outputs.tags }}
         run: |
           for tag in $TAGS; do
+            docker tag pixelpact:local "$tag"
             docker push "$tag"
           done

@@ -1,6 +1,5 @@
-version: "3"
 services:
   pixelpact:
-    build: .
+    image: pixelpact:local
     ports:
       - "8888:8888"
