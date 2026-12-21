@@ -43,11 +43,13 @@
     # The image has no shell or curl. Any HTTP response, also 404, shows that the server listens.
     Healthcheck = let
       # The image config gives durations in nanoseconds.
-      seconds = s: s * 1000000000;
+      milliseconds = ms: ms * 1000000;
+      seconds = s: milliseconds (s * 1000);
     in {
       Test = ["CMD" (lib.getExe nodejs-slim) "-e" "fetch('http://127.0.0.1:8888/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"];
       StartPeriod = seconds 30;
-      StartInterval = seconds 1;
+      # The first check runs only after this interval. A short one lets `docker compose up --wait` return soon after the server is ready.
+      StartInterval = milliseconds 200;
       Interval = seconds 30;
       Timeout = seconds 5;
       Retries = 3;
