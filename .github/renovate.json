@@ -6,13 +6,10 @@
   },
   "packageRules": [
     {
-      "groupName": "Playwright",
-      "groupSlug": "playwright",
-      "matchPackageNames": [
-        "playwright",
-        "@playwright/test",
-        "mcr.microsoft.com/playwright"
-      ]
+      "description": "nixpkgs sets the Playwright version. After a nixpkgs update, run sync-playwright in the dev shell.",
+      "matchManagers": ["npm"],
+      "matchPackageNames": ["playwright"],
+      "enabled": false
     },
     {
       "matchUpdateTypes": ["minor", "patch"],
