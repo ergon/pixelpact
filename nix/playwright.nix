@@ -5,13 +5,34 @@
   ...
 }: let
   cfg = config.playwright;
-  browser = pkgs.callPackage ./packages/browser.nix {};
-in {
-  options.playwright.enable = lib.mkEnableOption "the pinned Playwright browser on Linux";
+  inherit (pkgs.stdenv.hostPlatform) isLinux;
+  inherit (pkgs.callPackage ./packages/browser.nix {}) env;
 
-  # Linux development and CI use the same browser and fonts as the container.
-  # On macOS, Playwright's native browser download remains supported.
-  config = lib.mkIf (cfg.enable && pkgs.stdenv.hostPlatform.isLinux) {
-    shellHook = lib.concatStringsSep "\n" (lib.mapAttrsToList (name: value: "export ${name}=${lib.escapeShellArg value}") browser.env);
+  # Node gets the variables also when it runs outside the shell, for example from the IDE.
+  nodejs = pkgs.symlinkJoin {
+    name = "pixelpact-nodejs";
+    paths = [pkgs.nodejs];
+    nativeBuildInputs = [pkgs.makeBinaryWrapper];
+    postBuild = ''
+      rm "$out/bin/node"
+      makeWrapper ${lib.getExe pkgs.nodejs} "$out/bin/node" \
+        ${lib.escapeShellArgs (lib.concatLists (lib.mapAttrsToList (name: value: ["--set" name value]) env))}
+    '';
+  };
+in {
+  options.playwright = {
+    enable = lib.mkEnableOption "Node.js with Playwright. On Linux, it uses the browser and fonts of the Docker image";
+  };
+
+  config = lib.mkIf cfg.enable {
+    # On macOS, Playwright downloads its own browser.
+    env = lib.mkIf isLinux env;
+    packages = [
+      (
+        if isLinux
+        then nodejs
+        else pkgs.nodejs
+      )
+    ];
   };
 }
