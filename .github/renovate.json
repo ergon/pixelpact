@@ -14,6 +14,13 @@
     {
       "matchUpdateTypes": ["minor", "patch"],
       "automerge": true
+    },
+    {
+      "description": "A nixpkgs update can change the Playwright version. Then the npm version must follow.",
+      "matchManagers": ["nix"],
+      "prBodyNotes": [
+        "If the tests fail with `Playwright npm version (…) must match nixpkgs (…)`, run:\n\n```bash\ngit fetch origin {{{branchName}}}\ngit checkout {{{branchName}}}\nnix develop --command sync-playwright\ngit commit -am \"Sync Playwright with nixpkgs\"\ngit push\n```"
+      ]
     }
   ],
   "nix": {
