@@ -7,7 +7,7 @@ import { logger, measure } from "./logger.js";
 
 export async function render(
   actualMhtml,
-  { viewport, fullpage, style, usehMhtmlConverter, reducedMotion },
+  { viewport, fullPage, style, usehMhtmlConverter, reducedMotion },
 ) {
   const renderer = new BrowserRenderer();
   const workspaceDirectory = await fs.mkdtemp(
@@ -36,7 +36,7 @@ export async function render(
     await renderer.start();
     return await renderer.screenshot(`file://${indexFile}`, {
       viewport,
-      fullPage: fullpage,
+      fullPage,
       style,
       reducedMotion,
     });

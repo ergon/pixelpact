@@ -39,7 +39,8 @@ export function buildFastify(renderFn, compareFn) {
     properties: {
       expected: { type: "string" },
       actualHtml: { type: "string" },
-      fullpage: { type: "boolean" },
+      fullPage: { type: "boolean" },
+      fullpage: { type: "boolean", deprecated: true },
       viewport: { $ref: "#viewport" },
       style: { type: "string" },
       usehMhtmlConverter: { type: "boolean" },
@@ -53,7 +54,8 @@ export function buildFastify(renderFn, compareFn) {
     type: "object",
     properties: {
       actualHtml: { type: "string" },
-      fullpage: { type: "boolean" },
+      fullPage: { type: "boolean" },
+      fullpage: { type: "boolean", deprecated: true },
       viewport: { $ref: "#viewport" },
       style: { type: "string" },
       usehMhtmlConverter: { type: "boolean" },
@@ -75,7 +77,7 @@ export function buildFastify(renderFn, compareFn) {
       const expected = Buffer.from(request.body.expected, "base64");
       const actualHtml = request.body.actualHtml;
       const viewport = request.body.viewport;
-      const fullpage = request.body.fullpage ?? false;
+      const fullPage = resolveFullPage(request.body);
       const style = request.body.style;
       const usehMhtmlConverter = request.body.usehMhtmlConverter ?? true;
       const reducedMotion =
@@ -84,7 +86,7 @@ export function buildFastify(renderFn, compareFn) {
       const [actual, renderDurationMs] = await measure(() =>
         renderFn(actualHtml, {
           viewport,
-          fullpage,
+          fullPage,
           style,
           usehMhtmlConverter,
           reducedMotion,
@@ -97,7 +99,7 @@ export function buildFastify(renderFn, compareFn) {
       logger.info(
         {
           viewport,
-          fullpage,
+          fullPage,
           mhtmlConverter: usehMhtmlConverter,
           reducedMotion,
           styled: style !== undefined,
@@ -128,7 +130,7 @@ export function buildFastify(renderFn, compareFn) {
     handler: async (request) => {
       const actualHtml = request.body.actualHtml;
       const viewport = request.body.viewport;
-      const fullpage = request.body.fullpage ?? false;
+      const fullPage = resolveFullPage(request.body);
       const style = request.body.style;
       const usehMhtmlConverter = request.body.usehMhtmlConverter ?? true;
       const reducedMotion =
@@ -137,7 +139,7 @@ export function buildFastify(renderFn, compareFn) {
       const [actual, renderDurationMs] = await measure(() =>
         renderFn(actualHtml, {
           viewport,
-          fullpage,
+          fullPage,
           style,
           usehMhtmlConverter,
           reducedMotion,
@@ -147,7 +149,7 @@ export function buildFastify(renderFn, compareFn) {
       logger.info(
         {
           viewport,
-          fullpage,
+          fullPage,
           mhtmlConverter: usehMhtmlConverter,
           reducedMotion,
           styled: style !== undefined,
@@ -190,6 +192,16 @@ export function buildFastify(renderFn, compareFn) {
   });
 
   return server;
+}
+
+function resolveFullPage(body) {
+  if (body.fullpage !== undefined) {
+    logger.warn(
+      { field: "fullpage", replacement: "fullPage" },
+      "Deprecated request field used",
+    );
+  }
+  return body.fullPage ?? body.fullpage ?? false;
 }
 
 export async function startApiServer(port = 8888) {

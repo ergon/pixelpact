@@ -26,12 +26,30 @@
           "width": 800,
           "height": 600
         },
-        "fullpage": true
+        "fullPage": true
       },
       "response": {
         "status": 200,
         "body": {
           "actual": "<png 25991 bytes sha256:ea3f7e45a24f -> 02-render.actual.png>"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/render",
+      "body": {
+        "actualHtml": "<mhtml 1269 bytes sha256:e7a5f035b2e4>",
+        "viewport": {
+          "width": 800,
+          "height": 600
+        },
+        "fullpage": true
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "actual": "<png 25991 bytes sha256:ea3f7e45a24f -> 03-render.actual.png>"
         }
       }
     }

@@ -148,6 +148,49 @@ describe("api", () => {
       expect(renderCalls.at(-1).options.reducedMotion).toBe("no-preference");
     });
 
+    it("renders the full page when fullPage is set", async () => {
+      await app.inject({
+        method: "POST",
+        url: "/render",
+        payload: {
+          actualHtml: "<h1>Hello World</h1>",
+          viewport: { width: 1920, height: 1024 },
+          fullPage: true,
+        },
+      });
+
+      expect(renderCalls.at(-1).options.fullPage).toBe(true);
+    });
+
+    it("still accepts the deprecated fullpage field", async () => {
+      await app.inject({
+        method: "POST",
+        url: "/render",
+        payload: {
+          actualHtml: "<h1>Hello World</h1>",
+          viewport: { width: 1920, height: 1024 },
+          fullpage: true,
+        },
+      });
+
+      expect(renderCalls.at(-1).options.fullPage).toBe(true);
+    });
+
+    it("prefers fullPage over the deprecated fullpage field", async () => {
+      await app.inject({
+        method: "POST",
+        url: "/render",
+        payload: {
+          actualHtml: "<h1>Hello World</h1>",
+          viewport: { width: 1920, height: 1024 },
+          fullPage: false,
+          fullpage: true,
+        },
+      });
+
+      expect(renderCalls.at(-1).options.fullPage).toBe(false);
+    });
+
     it("returns 400 when reducedMotion is unknown", async () => {
       const response = await app.inject({
         method: "POST",
