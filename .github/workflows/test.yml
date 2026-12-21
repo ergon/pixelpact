@@ -38,12 +38,10 @@ jobs:
       - name: Build dev shell
         run: nix develop --command true
 
-      - name: Restore npm cache and playwright browsers
+      - name: Restore npm cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
-          path: |
-            ~/.npm
-            ~/.cache/ms-playwright
+          path: ~/.npm
           key: deps-${{ runner.os }}-${{ hashFiles('server/package-lock.json') }}
           restore-keys: deps-${{ runner.os }}-
 
@@ -52,9 +50,6 @@ jobs:
 
       - name: Install dependencies
         run: nix develop --command bash -c 'cd server && npm ci --prefer-offline --no-audit --no-fund'
-
-      - name: Install chromium
-        run: nix develop --command bash -c 'cd server && npx playwright install chromium-headless-shell'
 
       - name: Run Tests
         run: nix develop --command bash -c 'cd server && npm test'

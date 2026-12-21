@@ -1,9 +1,33 @@
 {
   pkgs,
+  lib,
   config,
   ...
 }: let
   repositoryRoot = config.git.root.shellVariable;
+
+  browser = import ./browser.nix {inherit pkgs;};
+
+  node =
+    if pkgs.stdenv.hostPlatform.isLinux
+    then
+      pkgs.symlinkJoin {
+        name = "pixelpact-node";
+        paths = [pkgs.nodejs];
+        nativeBuildInputs = [pkgs.makeBinaryWrapper];
+
+        postBuild = ''
+          rm "$out/bin/node"
+
+          makeWrapper ${pkgs.nodejs}/bin/node "$out/bin/node" \
+            ${lib.escapeShellArgs (lib.concatLists
+            (lib.mapAttrsToList (
+                name: value: ["--set" name value]
+              )
+              browser.env))}
+        '';
+      }
+    else pkgs.nodejs;
 in {
   imports = [./playwright.nix];
 
@@ -21,7 +45,7 @@ in {
     settings.global.excludes = ["*-lock.json"];
   };
 
-  packages = [pkgs.nodejs];
+  packages = [node];
 
   scripts = {
     start-server.text = ''cd "${repositoryRoot}/server"; npm run start'';
