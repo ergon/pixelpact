@@ -1,6 +1,7 @@
 {
   lib,
   dockerTools,
+  nodejs-slim,
   pixelpact,
   playwrightEnv,
   revision ? "dirty",
@@ -39,6 +40,18 @@
       ]
       ++ lib.mapAttrsToList (name: value: "${name}=${value}") playwrightEnv;
     ExposedPorts."8888/tcp" = {};
+    # The image has no shell or curl. Any HTTP response, also 404, shows that the server listens.
+    Healthcheck = let
+      # The image config gives durations in nanoseconds.
+      seconds = s: s * 1000000000;
+    in {
+      Test = ["CMD" (lib.getExe nodejs-slim) "-e" "fetch('http://127.0.0.1:8888/').catch(() => process.exit(1))"];
+      StartPeriod = seconds 30;
+      StartInterval = seconds 1;
+      Interval = seconds 30;
+      Timeout = seconds 5;
+      Retries = 3;
+    };
     Labels = {
       "org.opencontainers.image.source" = "https://github.com/ergon/pixelpact";
       "org.opencontainers.image.description" = "Visual testing for the web";
