@@ -10,6 +10,8 @@ in {
   git.root.enable = true;
   playwright.enable = true;
 
+  profile.enable = true;
+
   treefmt = {
     enable = true;
     pre-commit-hook = true;
