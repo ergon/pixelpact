@@ -1,6 +1,6 @@
 name: CI
 
-# Test on every push. Build and smoke-test both native images after all tests pass.
+# Test on every push. Build both native images and run the acceptance tests against them after all tests pass.
 # Publish the multi-platform image only from main and v* tags.
 on:
   push:
@@ -82,12 +82,9 @@ jobs:
       - name: Install Nix
         uses: nixbuild/nix-quick-install-action@e0ea8f6061c766e5c1d927cea8be769a1c5108a9 # v36
 
-      # Build once: the same image is smoke-tested and, for releases, pushed.
+      # Build once: the same image is tested and, for releases, pushed.
       - name: Build image
         run: nix develop --command build-image
-
-      - name: Smoke test image
-        run: nix develop --command smoke-test-image
 
       - name: Install dependencies
         run: nix develop --command bash -c 'cd server && npm ci --no-audit --no-fund'

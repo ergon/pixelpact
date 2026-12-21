@@ -40,13 +40,6 @@ in {
         }
         docker compose -f server/docker-compose.yml up --pull never
       '';
-      smoke-test-image.text = ''
-        cd "${repositoryRoot}"
-        compose() { docker compose -f server/docker-compose.yml "$@"; }
-        trap 'compose logs; compose down' EXIT
-        compose up --detach --wait --pull never
-        node server/smoke-test.js
-      '';
     }
     // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
       build-image.text = ''
