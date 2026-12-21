@@ -26,16 +26,13 @@
           type = "app";
           program = "${config.packages.image}";
         };
-        packages = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux (let
-          pixelpact = import ./nix/packages/server.nix {inherit pkgs;};
-          browser = import ./nix/packages/browser.nix {inherit pkgs;};
-        in {
-          inherit pixelpact;
-          image = import ./nix/packages/image.nix {
-            inherit pkgs pixelpact browser;
+        packages = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+          image = pkgs.callPackage ./nix/packages/image.nix {
+            pixelpact = pkgs.callPackage ./nix/packages/server.nix {};
+            playwrightEnv = (pkgs.callPackage ./nix/packages/browser.nix {}).env;
             revision = inputs.self.rev or "dirty";
           };
-        });
+        };
 
         formatter = config.shells.default.treefmt.build.wrapper;
 

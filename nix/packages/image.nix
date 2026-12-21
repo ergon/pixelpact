@@ -1,15 +1,16 @@
 {
-  pkgs,
+  lib,
+  dockerTools,
   pixelpact,
-  browser,
-  revision,
+  playwrightEnv,
+  revision ? "dirty",
 }:
-pkgs.dockerTools.streamLayeredImage {
+dockerTools.streamLayeredImage {
   name = "pixelpact";
   tag = "local";
 
   # Build directly from the Nix store closure; no base OS or Nix daemon.
-  contents = [pkgs.dockerTools.caCertificates];
+  contents = [dockerTools.caCertificates];
 
   extraCommands = ''
     mkdir -p etc tmp
@@ -30,7 +31,7 @@ pkgs.dockerTools.streamLayeredImage {
         "SSL_CERT_FILE=/etc/ssl/certs/ca-bundle.crt"
         "NODE_EXTRA_CA_CERTS=/etc/ssl/certs/ca-bundle.crt"
       ]
-      ++ pkgs.lib.mapAttrsToList (name: value: "${name}=${value}") browser.env;
+      ++ lib.mapAttrsToList (name: value: "${name}=${value}") playwrightEnv;
     ExposedPorts."8888/tcp" = {};
     Labels = {
       "org.opencontainers.image.source" = "https://github.com/ergon/pixelpact";
