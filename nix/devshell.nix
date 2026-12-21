@@ -20,7 +20,8 @@ in {
     programs.prettier.enable = true;
     programs.zizmor.enable = true;
     programs.prettier.package = pkgs.prettier;
-    settings.global.excludes = ["*-lock.json"];
+    # Acceptance goldens are generated output; prettier must not rewrite them.
+    settings.global.excludes = ["*-lock.json" "server/acceptance/cases/*/golden/*"];
   };
 
   scripts =
@@ -32,19 +33,13 @@ in {
           if pkgs.stdenv.hostPlatform.isLinux
           then "build-image"
           # A local build on macOS needs a Linux builder. Use the image that CI publishes from main.
-          else ''
-            docker pull ghcr.io/ergon/pixelpact:main
-            docker tag ghcr.io/ergon/pixelpact:main pixelpact:local
-          ''
+          else "pull-image"
         }
         docker compose -f server/docker-compose.yml up --pull never
       '';
-      smoke-test-image.text = ''
-        cd "${repositoryRoot}"
-        compose() { docker compose -f server/docker-compose.yml "$@"; }
-        trap 'compose logs; compose down' EXIT
-        compose up --detach --wait --pull never
-        node server/smoke-test.js
+      pull-image.text = ''
+        docker pull ghcr.io/ergon/pixelpact:main
+        docker tag ghcr.io/ergon/pixelpact:main pixelpact:local
       '';
     }
     // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {

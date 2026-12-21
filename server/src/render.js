@@ -52,7 +52,12 @@ export async function render(
 
 export class BrowserRenderer {
   async start() {
-    const [browser, durationMs] = await measure(() => chromium.launch());
+    const [browser, durationMs] = await measure(() =>
+      chromium.launch({
+        // Set by Nix. Without it, Playwright uses the browser that it installed.
+        executablePath: process.env.PIXELPACT_CHROMIUM,
+      }),
+    );
     this.browser = browser;
     logger.debug(
       { browserVersion: browser.version(), durationMs },

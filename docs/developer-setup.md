@@ -48,3 +48,26 @@ Then build and load the image:
 docker load < "$(nix build --no-link --print-out-paths .#packages.aarch64-linux.image-archive)"
 docker compose -f server/docker-compose.yml up --pull never
 ```
+
+The acceptance tests also pull the image of `main`.
+Thus they test your changes to the test cases, but not your changes to the server.
+To test the server, build and load the image as above.
+Then tell the tests to use it:
+
+```bash
+cd server
+PIXELPACT_IMAGE=pixelpact:local npm run test:acceptance
+```
+
+## Tests
+
+```bash
+cd server
+npm test                # unit tests of src/
+npm run test:acceptance # tests of the Docker image against golden files
+```
+
+The acceptance tests start the image with `server/docker-compose.yml` and send HTTP requests to it.
+On Linux, they build the image first.
+CI publishes the image only if they pass.
+See [server/acceptance/README.md](../server/acceptance/README.md).

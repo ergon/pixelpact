@@ -51,6 +51,9 @@ export function buildFastify(renderFn, compareFn) {
     required: ["actualHtml", "viewport"],
   });
 
+  // Docker polls this route. Without the log level, every poll adds lines to the request log.
+  server.get("/health", { logLevel: "silent" }, async () => ({ status: "ok" }));
+
   server.post("/check", {
     schema: {
       body: {
