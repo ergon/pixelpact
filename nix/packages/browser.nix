@@ -1,6 +1,7 @@
 {
   playwright-driver,
   makeFontsConf,
+  fontconfig,
   liberation_ttf,
   dejavu_fonts,
   freefont_ttf,
@@ -20,6 +21,12 @@
     withFfmpeg = false;
   };
   fonts = makeFontsConf {
+    # The default includes /etc/fonts/conf.d, which the image does not have, and on a dev machine
+    # it adds the host config. Without the generic aliases (serif, Arial, ...) every family
+    # falls back to the same font, often a monospace one.
+    includes = ["${fontconfig.out}/etc/fonts/conf.d"];
+    # Host fonts would make the screenshots depend on the machine.
+    impureFontDirectories = [];
     fontDirectories = [
       # Common Linux desktop and metric-compatible web fonts.
       liberation_ttf
