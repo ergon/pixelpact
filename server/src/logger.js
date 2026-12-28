@@ -3,15 +3,21 @@ import pino from "pino";
 
 const context = new AsyncLocalStorage();
 
-export const logger = pino({
-  name: "pixelpact",
-  level: resolveLevel(),
-  // Log "info" instead of 30 - raw `docker logs` output stays readable.
-  formatters: { level: (label) => ({ level: label }) },
-  timestamp: pino.stdTimeFunctions.isoTime,
-  mixin: (fields, level, instance) =>
-    instance === logger ? { ...context.getStore() } : {},
-});
+// Async writes (the default) can change the order of the last lines on exit.
+const destination = pino.destination({ dest: 1, sync: true });
+
+export const logger = pino(
+  {
+    name: "pixelpact",
+    level: resolveLevel(),
+    // Log "info" instead of 30 - raw `docker logs` output stays readable.
+    formatters: { level: (label) => ({ level: label }) },
+    timestamp: pino.stdTimeFunctions.isoTime,
+    mixin: (fields, level, instance) =>
+      instance === logger ? { ...context.getStore() } : {},
+  },
+  destination,
+);
 
 export function withLogContext(fields, fn) {
   return context.run(fields, fn);
