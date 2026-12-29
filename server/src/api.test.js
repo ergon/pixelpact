@@ -85,6 +85,50 @@ describe("api", () => {
       expect(body.diff).toBe(diff);
       expect(body.numDiffPixels).toBe(42);
     });
+
+    it("renders with the light color scheme by default", async () => {
+      await app.inject({
+        method: "POST",
+        url: "/check",
+        payload: {
+          actualHtml: "<h1>Hello World</h1>",
+          expected: expected,
+          viewport: { width: 1920, height: 1024 },
+        },
+      });
+
+      expect(renderCalls.at(-1).options.colorScheme).toBe("light");
+    });
+
+    it("renders with the given color scheme", async () => {
+      await app.inject({
+        method: "POST",
+        url: "/check",
+        payload: {
+          actualHtml: "<h1>Hello World</h1>",
+          expected: expected,
+          viewport: { width: 1920, height: 1024 },
+          colorScheme: "dark",
+        },
+      });
+
+      expect(renderCalls.at(-1).options.colorScheme).toBe("dark");
+    });
+
+    it("returns 400 when colorScheme is unknown", async () => {
+      const response = await app.inject({
+        method: "POST",
+        url: "/check",
+        payload: {
+          actualHtml: "<h1>Hello World</h1>",
+          expected: expected,
+          viewport: { width: 1920, height: 1024 },
+          colorScheme: "sepia",
+        },
+      });
+
+      expect(response.statusCode).toBe(400);
+    });
   });
 
   describe("POST /render", () => {
@@ -199,6 +243,47 @@ describe("api", () => {
           actualHtml: "<h1>Hello World</h1>",
           viewport: { width: 1920, height: 1024 },
           reducedMotion: "sometimes",
+        },
+      });
+
+      expect(response.statusCode).toBe(400);
+    });
+
+    it("renders with the light color scheme by default", async () => {
+      await app.inject({
+        method: "POST",
+        url: "/render",
+        payload: {
+          actualHtml: "<h1>Hello World</h1>",
+          viewport: { width: 1920, height: 1024 },
+        },
+      });
+
+      expect(renderCalls.at(-1).options.colorScheme).toBe("light");
+    });
+
+    it("renders with the given color scheme", async () => {
+      await app.inject({
+        method: "POST",
+        url: "/render",
+        payload: {
+          actualHtml: "<h1>Hello World</h1>",
+          viewport: { width: 1920, height: 1024 },
+          colorScheme: "dark",
+        },
+      });
+
+      expect(renderCalls.at(-1).options.colorScheme).toBe("dark");
+    });
+
+    it("returns 400 when colorScheme is unknown", async () => {
+      const response = await app.inject({
+        method: "POST",
+        url: "/render",
+        payload: {
+          actualHtml: "<h1>Hello World</h1>",
+          viewport: { width: 1920, height: 1024 },
+          colorScheme: "sepia",
         },
       });
 

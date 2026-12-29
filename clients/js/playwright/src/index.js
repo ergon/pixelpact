@@ -42,6 +42,7 @@ async function recordReferenceImage(mHtml, page, fileNamePrefix, options) {
   const body = {
     actualHtml: mHtml,
     viewport: page.viewportSize(),
+    colorScheme: await detectColorScheme(page),
     ...options,
   };
 
@@ -62,6 +63,7 @@ async function verfiy(page, testInfo, fileNamePrefix, mhtml, options) {
     actualHtml: mhtml,
     expected: referenceImage.toString("base64"),
     viewport: page.viewportSize(),
+    colorScheme: await detectColorScheme(page),
     ...options,
   };
 
@@ -82,6 +84,13 @@ async function verfiy(page, testInfo, fileNamePrefix, mhtml, options) {
         result.numDiffPixels,
     );
   }
+}
+
+async function detectColorScheme(page) {
+  const isDark = await page.evaluate(
+    () => matchMedia("(prefers-color-scheme: dark)").matches,
+  );
+  return isDark ? "dark" : "light";
 }
 
 async function saveResult(fileStr, testInfo, fileNamePrefix, fileNameSuffix) {

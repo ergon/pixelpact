@@ -1,0 +1,42 @@
+{
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/render",
+      "body": {
+        "actualHtml": "<mhtml 1220 bytes sha256:6573a27fb9ac>",
+        "viewport": {
+          "width": 800,
+          "height": 600
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "actual": "<png 7001 bytes sha256:bcb2fd45fbd3 -> 01-render.actual.png>"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/render",
+      "body": {
+        "actualHtml": "<mhtml 1220 bytes sha256:6573a27fb9ac>",
+        "viewport": {
+          "width": 800,
+          "height": 600
+        },
+        "colorScheme": "dark"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "actual": "<png 6747 bytes sha256:71dd4cb7c8f2 -> 02-render.actual.png>"
+        }
+      }
+    }
+  ],
+  "container": {
+    "exitCode": 0
+  }
+}

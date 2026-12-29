@@ -5,6 +5,7 @@ import { logger, measure, withLogContext } from "./logger.js";
 
 // Animations make screenshots flaky, so pages render without motion unless the client asks for it.
 const DEFAULT_REDUCED_MOTION = "reduce";
+const DEFAULT_COLOR_SCHEME = "light";
 
 export function buildFastify(renderFn, compareFn) {
   const server = fastify({
@@ -34,6 +35,12 @@ export function buildFastify(renderFn, compareFn) {
   });
 
   server.addSchema({
+    $id: "#color-scheme",
+    type: "string",
+    enum: ["light", "dark"],
+  });
+
+  server.addSchema({
     $id: "#check-request",
     type: "object",
     properties: {
@@ -45,6 +52,7 @@ export function buildFastify(renderFn, compareFn) {
       style: { type: "string" },
       usehMhtmlConverter: { type: "boolean" },
       reducedMotion: { $ref: "#reduced-motion" },
+      colorScheme: { $ref: "#color-scheme" },
     },
     required: ["actualHtml", "expected", "viewport"],
   });
@@ -60,6 +68,7 @@ export function buildFastify(renderFn, compareFn) {
       style: { type: "string" },
       usehMhtmlConverter: { type: "boolean" },
       reducedMotion: { $ref: "#reduced-motion" },
+      colorScheme: { $ref: "#color-scheme" },
     },
     required: ["actualHtml", "viewport"],
   });
@@ -82,6 +91,7 @@ export function buildFastify(renderFn, compareFn) {
       const usehMhtmlConverter = request.body.usehMhtmlConverter ?? true;
       const reducedMotion =
         request.body.reducedMotion ?? DEFAULT_REDUCED_MOTION;
+      const colorScheme = request.body.colorScheme ?? DEFAULT_COLOR_SCHEME;
 
       const [actual, renderDurationMs] = await measure(() =>
         renderFn(actualHtml, {
@@ -90,6 +100,7 @@ export function buildFastify(renderFn, compareFn) {
           style,
           usehMhtmlConverter,
           reducedMotion,
+          colorScheme,
         }),
       );
       const [result, compareDurationMs] = await measure(() =>
@@ -102,6 +113,7 @@ export function buildFastify(renderFn, compareFn) {
           fullPage,
           mhtmlConverter: usehMhtmlConverter,
           reducedMotion,
+          colorScheme,
           styled: style !== undefined,
           expectedBytes: expected.length,
           actualBytes: result.actual.length,
@@ -135,6 +147,7 @@ export function buildFastify(renderFn, compareFn) {
       const usehMhtmlConverter = request.body.usehMhtmlConverter ?? true;
       const reducedMotion =
         request.body.reducedMotion ?? DEFAULT_REDUCED_MOTION;
+      const colorScheme = request.body.colorScheme ?? DEFAULT_COLOR_SCHEME;
 
       const [actual, renderDurationMs] = await measure(() =>
         renderFn(actualHtml, {
@@ -143,6 +156,7 @@ export function buildFastify(renderFn, compareFn) {
           style,
           usehMhtmlConverter,
           reducedMotion,
+          colorScheme,
         }),
       );
 
@@ -152,6 +166,7 @@ export function buildFastify(renderFn, compareFn) {
           fullPage,
           mhtmlConverter: usehMhtmlConverter,
           reducedMotion,
+          colorScheme,
           styled: style !== undefined,
           actualBytes: actual.length,
           renderDurationMs,

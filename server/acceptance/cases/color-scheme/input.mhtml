@@ -1,0 +1,34 @@
+From: <Saved by Blink>
+Snapshot-Content-Location: http://localhost:8000/color-scheme
+Subject: Color scheme
+Date: Thu, 29 Jun 2023 10:36:55 -0000
+MIME-Version: 1.0
+Content-Type: multipart/related;
+	type="text/html";
+	boundary="----MultipartBoundary--colorSchemeMediaQuery000000000000----"
+
+
+------MultipartBoundary--colorSchemeMediaQuery000000000000----
+Content-Type: text/html
+Content-ID: <frame-0000000000000000000000000000000C@mhtml.blink>
+Content-Transfer-Encoding: quoted-printable
+Content-Location: http://localhost:8000/color-scheme
+
+<!DOCTYPE html><html lang=3D"en"><head><meta http-equiv=3D"Content-Type" co=
+ntent=3D"text/html; charset=3DUTF-8">
+    <title>Color scheme</title>
+    <style>
+      body { font-family: serif; margin: 24px; background: #fff; color: #111; }
+      .dark { display: none; }
+      @media (prefers-color-scheme: dark) {
+        body { background: #111; color: #eee; }
+        .dark { display: block; }
+        .light { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <h1 class=3D"dark">Dark color scheme</h1>
+    <h1 class=3D"light">Light color scheme</h1>
+  </body></html>
+------MultipartBoundary--colorSchemeMediaQuery000000000000------
