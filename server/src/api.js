@@ -219,8 +219,13 @@ function resolveFullPage(body) {
   return body.fullPage ?? body.fullpage ?? false;
 }
 
-export async function startApiServer(port = 8888) {
+// The API has no authentication, so only the local machine can connect by default.
+// The image sets PIXELPACT_HOST, because Docker cannot publish a port that listens on loopback.
+export async function startApiServer(
+  port = 8888,
+  host = process.env.PIXELPACT_HOST ?? "127.0.0.1",
+) {
   const instance = buildFastify(render, compare);
-  await instance.listen({ host: "0.0.0.0", port: port });
+  await instance.listen({ host, port });
   return instance;
 }

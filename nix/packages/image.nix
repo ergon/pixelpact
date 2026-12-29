@@ -30,6 +30,8 @@
       Env =
         [
           "HOME=/tmp"
+          # Docker cannot publish a port that listens on loopback. Compose limits access to the local machine.
+          "PIXELPACT_HOST=0.0.0.0"
           "TMPDIR=/tmp"
           "SSL_CERT_FILE=/etc/ssl/certs/ca-bundle.crt"
           "NODE_EXTRA_CA_CERTS=/etc/ssl/certs/ca-bundle.crt"
